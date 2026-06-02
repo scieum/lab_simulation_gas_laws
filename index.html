@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>기체 법칙 가상 실험실 (Gas Laws Lab)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* ===== Pretendard 폰트 (woff2) ===== */
+        @font-face { font-family: 'Pretendard'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Thin.woff2') format('woff2'); font-weight: 100; font-display: swap; }
+        @font-face { font-family: 'Pretendard'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-ExtraLight.woff2') format('woff2'); font-weight: 200; font-display: swap; }
+        @font-face { font-family: 'Pretendard'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Light.woff2') format('woff2'); font-weight: 300; font-display: swap; }
+        @font-face { font-family: 'Pretendard'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+        @font-face { font-family: 'Pretendard'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+        @font-face { font-family: 'Pretendard'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+        @font-face { font-family: 'Pretendard'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+        @font-face { font-family: 'Pretendard'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-ExtraBold.woff2') format('woff2'); font-weight: 800; font-display: swap; }
+        @font-face { font-family: 'Pretendard'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Black.woff2') format('woff2'); font-weight: 900; font-display: swap; }
+
+        :root {
+            --primary-color: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg-color: #f8fafc;
+            --text-main: #334155;
+            --text-sub: #64748b;
+            --border-color: #e2e8f0;
+            --panel-bg: rgba(255, 255, 255, 0.95);
+        }
+
+        html, body, button, input {
+            font-family: 'Pretendard', sans-serif;
+        }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow: hidden;
+            height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .ui-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px); /* 유리 효과 */
+            border: 1px solid var(--border-color);
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .canvas-container {
+            background: #ffffff;
+            border-radius: 1.25rem;
+            border: 1px solid #cbd5e1;
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+        }
+
+        .btn-press {
+            transition: transform 0.1s ease, background-color 0.2s;
+        }
+        .btn-press:active { transform: scale(0.96); }
+
+        .mode-btn {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.85rem 1rem;
+            border-radius: 1rem;
+            border: 1px solid var(--border-color);
+            background: #fff;
+            font-size: 0.875rem;
+            font-weight: 700;
+            color: var(--text-main);
+            transition: all 0.2s ease;
+        }
+        .mode-btn:hover {
+            border-color: var(--accent, #cbd5e1);
+            box-shadow: 0 4px 12px -4px var(--accent-shadow, rgba(0,0,0,0.12));
+            transform: translateY(-1px);
+        }
+        .mode-btn.active {
+            background: var(--accent);
+            border-color: transparent;
+            color: #fff;
+            box-shadow: 0 10px 18px -6px var(--accent-shadow, rgba(79, 70, 229, 0.4));
+        }
+
+        /* 법칙별 고유 색상 (그래프 색상과 통일) */
+        #btn-boyle    { --accent: #4f46e5; --accent-shadow: rgba(79, 70, 229, 0.4); }
+        #btn-charles  { --accent: #f43f5e; --accent-shadow: rgba(244, 63, 94, 0.4); }
+        #btn-avogadro { --accent: #10b981; --accent-shadow: rgba(16, 185, 129, 0.4); }
+
+        /* 버튼 안 [일정 조건] 태그 */
+        .mode-tag {
+            font-size: 0.6rem;
+            font-weight: 700;
+            padding: 0.15rem 0.5rem;
+            border-radius: 0.45rem;
+            background: var(--bg-color);
+            color: var(--text-sub);
+            white-space: nowrap;
+        }
+        .mode-btn.active .mode-tag {
+            background: rgba(255, 255, 255, 0.22);
+            color: #fff;
+        }
+
+        .gas-btn {
+            @apply transition-all duration-200 border border-slate-200 font-bold text-[10px] p-2 rounded-xl text-center bg-white text-slate-500;
+        }
+        .gas-btn.active { @apply bg-emerald-500 text-white border-emerald-600 shadow-md; }
+
+        input[type="range"] {
+            @apply w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer;
+            accent-color: var(--primary-color);
+        }
+
+        .label-xs {
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-sub);
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 300px 1.2fr 1fr;
+            gap: 1.5rem;
+            height: calc(100vh - 72px); /* 상단 바(72px)만 제외 */
+            padding: 0 1.5rem 1.5rem 1.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        @media (max-width: 1200px) {
+            .main-layout { grid-template-columns: 260px 1fr 1fr; }
+        }
+
+        /* 화면 전환 */
+        .hidden-screen { display: none !important; }
+
+        /* 스크롤바 숨기기 (패널 내부용) */
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* ===== 랜딩 페이지 ===== */
+        #landing-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        .landing-content {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem 2rem;
+            text-align: center;
+        }
+        .landing-badge {
+            font-size: 0.8rem;
+            font-weight: 800;
+            letter-spacing: 0.22em;
+            color: var(--primary-color);
+            text-transform: uppercase;
+        }
+        .landing-title {
+            font-size: clamp(2.5rem, 6.5vw, 4.5rem);
+            font-weight: 900;
+            color: #1e293b;
+            letter-spacing: -0.03em;
+            line-height: 1.05;
+            margin-top: 1rem;
+        }
+        .landing-subtitle {
+            font-size: clamp(1.2rem, 3vw, 1.7rem);
+            font-weight: 800;
+            color: #334155;
+            margin-top: 1rem;
+        }
+        .landing-desc {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-sub);
+            margin-top: 1.25rem;
+            line-height: 1.8;
+        }
+
+        /* 실험 카드 (단일) */
+        .lab-card {
+            width: 100%;
+            max-width: 420px;
+            margin-top: 2rem;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.12);
+            padding: 2rem;
+            text-align: left;
+            cursor: pointer;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+        .lab-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 24px 44px -16px rgba(79, 70, 229, 0.28);
+            border-color: #c7d2fe;
+        }
+        .card-tag {
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: var(--text-sub);
+            border: 1px solid var(--border-color);
+            padding: 0.3rem 0.85rem;
+            border-radius: 9999px;
+        }
+        .card-title {
+            font-size: 1.45rem;
+            font-weight: 900;
+            color: #1e293b;
+            margin-top: 1.25rem;
+        }
+        .card-desc {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-sub);
+            margin-top: 0.75rem;
+            line-height: 1.7;
+        }
+        .card-cta {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: var(--primary-color);
+            margin-top: 2.25rem;
+            transition: gap 0.2s ease;
+        }
+        .lab-card:hover .card-cta { gap: 0.85rem; }
+
+        /* ===== 상단 바 / 홈 버튼 ===== */
+        .top-bar {
+            height: 72px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            padding: 0 1.5rem;
+            position: relative;
+            z-index: 10;
+        }
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: var(--text-sub);
+            background: #fff;
+            border: 1px solid var(--border-color);
+            padding: 0.6rem 1.15rem;
+            border-radius: 9999px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+            transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+        }
+        .back-btn:hover {
+            color: var(--primary-color);
+            border-color: #c7d2fe;
+            transform: translateX(-3px);
+        }
+
+        /* 부드러운 등장 (Fade In) */
+        .fade-in { animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 배경 블롭(Blob) 장식 — 외부는 마우스 패럴랙스, 내부는 부드러운 부유 */
+        .bg-blob {
+            position: fixed;
+            z-index: 0;
+            pointer-events: none;
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
+        }
+        .blob-fill {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            filter: blur(65px);
+            opacity: 0.4;
+            mix-blend-mode: multiply;
+            animation: blob-float 9s ease-in-out infinite;
+        }
+        @keyframes blob-float {
+            0% { transform: translate(0px, 0px) scale(1); }
+            33% { transform: translate(30px, -50px) scale(1.12); }
+            66% { transform: translate(-25px, 25px) scale(0.9); }
+            100% { transform: translate(0px, 0px) scale(1); }
+        }
+        .delay-2000 { animation-delay: 2s; }
+        .delay-4000 { animation-delay: 4s; }
+
+        /* 푸터 (Footer) */
+        .footer-container {
+            height: 58px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-sub);
+            background: transparent;
+            position: relative;
+            z-index: 1;
+        }
+        .footer-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.45; /* 배경 없이 약간 불투명하게 */
+            transition: transform 0.15s ease, opacity 0.2s ease;
+        }
+        .footer-link:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+        .footer-link:active { transform: scale(0.94); }
+        .notion-icon { width: 18px; height: 18px; }
+
+        #law-info {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 50;
+        }
+        .hidden-info { opacity: 0; transform: translateY(20px) scale(0.95); pointer-events: none; }
+        .visible-info { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+
+        * { font-style: normal !important; }
+    </style>
+</head>
+<body class="flex flex-col">
+
+    <!-- 배경 장식 블롭 (마우스에 반응) -->
+    <div class="bg-blob" data-depth="38" style="width:360px; height:360px; top:-60px; left:-80px;">
+        <div class="blob-fill" style="background:#a5b4fc;"></div>
+    </div>
+    <div class="bg-blob" data-depth="24" style="width:320px; height:320px; top:28%; right:-110px;">
+        <div class="blob-fill delay-2000" style="background:#f9a8d4;"></div>
+    </div>
+    <div class="bg-blob" data-depth="52" style="width:300px; height:300px; bottom:-90px; left:28%;">
+        <div class="blob-fill delay-4000" style="background:#6ee7b7;"></div>
+    </div>
+
+    <!-- 랜딩 페이지 -->
+    <section id="landing-screen">
+        <div class="landing-content">
+            <div class="fade-in flex flex-col items-center">
+                <span class="landing-badge">Virtual Science Lab</span>
+                <h1 class="landing-title">Lab:Simulation</h1>
+                <h2 class="landing-subtitle">기체 법칙 : 보일 · 샤를 · 아보가드로</h2>
+                <p class="landing-desc">
+                    가상 실험실에 오신 것을 환영합니다.<br>
+                    압력 · 온도 · 기체의 양을 직접 조절하며 기체 법칙을 한 번에 확인해 보세요.
+                </p>
+
+                <!-- 단일 실험 카드 -->
+                <div class="lab-card" onclick="enterLab()">
+                    <span class="card-tag">Chemistry</span>
+                    <h3 class="card-title">기체 법칙 통합 실험</h3>
+                    <p class="card-desc">
+                        압력(P) · 온도(T) · 기체의 양(n)을 조절하며 보일 · 샤를 · 아보가드로 법칙을
+                        입자 운동과 그래프로 한 번에 탐구합니다.
+                    </p>
+                    <div class="card-cta">
+                        <span>실험 시작하기</span>
+                        <span>→</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer (랜딩 페이지에만 표시) -->
+        <footer class="footer-container">
+            <span>© 2026 사이음(sci_eum). 과학의 사이, 사람을 잇다.</span>
+            <a href="https://fern-crater-01e.notion.site/2d67ccb904db81c5b78ae61f5a7d6e50?pvs=105" target="_blank" rel="noopener" class="footer-link btn-press" title="오류 문의">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/e/e9/Notion-logo.svg" alt="Notion" class="notion-icon">
+            </a>
+        </footer>
+    </section>
+
+    <!-- 실험실 화면 -->
+    <div id="lab-screen" class="hidden-screen flex flex-col" style="height: 100vh;">
+
+    <header class="top-bar">
+        <button onclick="goHome()" class="back-btn btn-press">
+            <span>←</span>
+            <span>홈으로</span>
+        </button>
+    </header>
+
+    <main class="main-layout">
+        
+        <!-- 왼쪽: 설정 및 조절 -->
+        <section class="ui-panel p-4 overflow-y-auto scrollbar-hide fade-in">
+            <div class="mb-4">
+                <span class="label-xs">1. 실험 법칙 선택</span>
+                <div class="flex flex-col gap-2">
+                    <button onclick="setMode('boyle')" id="btn-boyle" class="mode-btn btn-press active">
+                        <span>보일의 법칙</span>
+                        <span class="mode-tag">T, n 일정</span>
+                    </button>
+                    <button onclick="setMode('charles')" id="btn-charles" class="mode-btn btn-press">
+                        <span>샤를의 법칙</span>
+                        <span class="mode-tag">P, n 일정</span>
+                    </button>
+                    <button onclick="setMode('avogadro')" id="btn-avogadro" class="mode-btn btn-press">
+                        <span>아보가드로 법칙</span>
+                        <span class="mode-tag">T, P 일정</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-4 mb-4">
+                <span class="label-xs">2. 변인 조절</span>
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold text-slate-600">압력 (P) <span id="tag-p" class="text-[9px] text-slate-300 hidden">[일정]</span></span>
+                        <span id="val-pressure" class="text-indigo-600 font-mono text-xs font-black">2.00</span>
+                    </div>
+                    <input type="range" id="input-pressure" min="1.0" max="4.0" step="0.01" value="2.0">
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold text-slate-600">온도 (T) <span id="tag-t" class="text-[9px] text-slate-300 hidden">[일정]</span></span>
+                        <span id="val-temp" class="text-rose-500 font-mono text-xs font-black">273 K</span>
+                    </div>
+                    <input type="range" id="input-temp" min="100" max="546" step="1" value="273">
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold text-slate-600">기체 양 (n) <span id="tag-n" class="text-[9px] text-slate-300 hidden">[일정]</span></span>
+                        <span id="val-moles" class="text-emerald-600 font-mono text-xs font-black">2n</span>
+                    </div>
+                    <input type="range" id="input-moles" min="25" max="200" step="1" value="100">
+                </div>
+            </div>
+
+            <div id="container-gas-type" class="hidden mb-4">
+                <span class="label-xs">3. 기체 종류</span>
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button onclick="setGas('He')" id="gas-He" class="gas-btn btn-press active">He</button>
+                    <button onclick="setGas('H2')" id="gas-H2" class="gas-btn btn-press">H₂</button>
+                    <button onclick="setGas('H2O')" id="gas-H2O" class="gas-btn btn-press">H₂O</button>
+                    <button onclick="setGas('O2')" id="gas-O2" class="gas-btn btn-press">O₂</button>
+                </div>
+            </div>
+
+            <div class="mt-auto bg-slate-100/50 p-4 rounded-2xl border border-slate-200">
+                <div class="flex justify-between items-center">
+                    <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest">부피 결과 (V)</span>
+                    <span id="display-volume" class="text-xl text-slate-800 font-black">---</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 가운데: 그래프 -->
+        <section class="ui-panel p-5 fade-in">
+            <span class="label-xs px-2">그래프</span>
+            <div class="flex-grow canvas-container bg-slate-50/30">
+                <canvas id="graph-canvas"></canvas>
+            </div>
+        </section>
+
+        <!-- 오른쪽: 입자 운동 -->
+        <section class="ui-panel p-5 fade-in">
+            <div class="flex justify-between items-center px-2 mb-2">
+                <span class="label-xs m-0">입자 운동 시뮬레이션</span>
+                <button onclick="toggleInfo()" id="btn-toggle-info" class="text-[9px] font-black uppercase tracking-tighter text-white bg-indigo-600 px-3 py-1.5 rounded-full shadow-lg hover:bg-indigo-700 transition-all btn-press">설명 보기</button>
+            </div>
+            <div class="flex-grow canvas-container">
+                <canvas id="canvas"></canvas>
+                
+                <div id="law-info" class="absolute bottom-6 left-6 right-6 bg-white/95 p-6 rounded-2xl border border-slate-200 shadow-2xl backdrop-blur-md hidden-info">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-1.5 h-5 bg-indigo-500 rounded-full"></div>
+                        <h4 id="info-title" class="text-slate-800 font-black text-lg mb-0.5">보일의 법칙</h4>
+                    </div>
+                    <p id="info-desc" class="text-slate-500 text-xs leading-relaxed font-medium">내용</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    </div><!-- /lab-screen -->
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const graphCanvas = document.getElementById('graph-canvas');
+        const gctx = graphCanvas.getContext('2d');
+        const lawInfoBox = document.getElementById('law-info');
+        const btnToggleInfo = document.getElementById('btn-toggle-info');
+        
+        const inputs = { p: document.getElementById('input-pressure'), t: document.getElementById('input-temp'), n: document.getElementById('input-moles') };
+        const displays = { p: document.getElementById('val-pressure'), t: document.getElementById('val-temp'), n: document.getElementById('val-moles'), v: document.getElementById('display-volume') };
+        const tags = { p: document.getElementById('tag-p'), t: document.getElementById('tag-t'), n: document.getElementById('tag-n') };
+
+        const MARGIN = 50;
+        const PARTICLE_RADIUS = 5;
+        const K_SCALE = 6825; 
+        const VISUAL_MAX_V = 8.0; 
+
+        let state = { p: 2.0, t: 273, n: 100, v: 2.0, targetV: 2.0, mode: 'boyle', gasType: 'He', pistonOffset: 0 };
+        const particles = [];
+
+        class Particle {
+            constructor() {
+                this.initPosition();
+                this.updateSpeed();
+                const angle = Math.random() * Math.PI * 2;
+                this.vx = Math.cos(angle) * this.speed;
+                this.vy = Math.sin(angle) * this.speed;
+                this.rotation = Math.random() * Math.PI * 2;
+                this.rotationSpeed = (Math.random() - 0.5) * 0.05;
+            }
+            initPosition() {
+                const ratio = Math.min(state.v / VISUAL_MAX_V, 1.0);
+                const w = canvas.width - MARGIN * 2 - PARTICLE_RADIUS * 4;
+                const h = (canvas.height - MARGIN * 2) * ratio - PARTICLE_RADIUS * 4;
+                const top = canvas.height - MARGIN - (canvas.height - MARGIN * 2) * ratio;
+                this.x = MARGIN + PARTICLE_RADIUS * 2 + Math.random() * w;
+                this.y = top + PARTICLE_RADIUS * 2 + Math.random() * h;
+            }
+            updateSpeed() {
+                this.speed = Math.sqrt(state.t) * 0.12;
+                const ang = Math.atan2(this.vy, this.vx);
+                this.vx = Math.cos(ang) * this.speed;
+                this.vy = Math.sin(ang) * this.speed;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.rotation += this.rotationSpeed;
+                const ratio = Math.min(state.v / VISUAL_MAX_V, 1.0);
+                const bound = (state.gasType === 'He') ? PARTICLE_RADIUS : PARTICLE_RADIUS * 1.5;
+                const pistonY = canvas.height - MARGIN - (canvas.height - MARGIN * 2) * ratio;
+
+                if (this.x < MARGIN + bound || this.x > canvas.width - MARGIN - bound) this.vx *= -1;
+                if (this.y > canvas.height - MARGIN - bound) this.vy *= -1;
+                
+                // 피스톤 충돌 감지
+                if (this.y < pistonY + bound) { 
+                    this.y = pistonY + bound; 
+                    this.vy = Math.abs(this.vy); 
+                    // 입자가 활발할수록(온도가 높을수록) 피스톤이 더 들썩거림
+                    state.pistonOffset = -Math.min(this.speed * 0.5, 3);
+                }
+            }
+            draw() {
+                ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.rotation);
+                const color = state.gasType === 'He' ? "#4f46e5" : (state.gasType === 'H2O' || state.gasType === 'O2' ? "#f43f5e" : "#94a3b8");
+                if (state.gasType === 'He') this.drawAtom(0, 0, PARTICLE_RADIUS, color);
+                else if (state.gasType === 'H2') { this.drawAtom(-3, 0, 4, color); this.drawAtom(3, 0, 4, color); }
+                else if (state.gasType === 'O2') { this.drawAtom(-4, 0, 5, color); this.drawAtom(4, 0, 5, color); }
+                else if (state.gasType === 'H2O') { this.drawAtom(0, -3, 6, "#f43f5e"); this.drawAtom(-5, 4, 3, "#e2e8f0"); this.drawAtom(5, 4, 3, "#e2e8f0"); }
+                ctx.restore();
+            }
+            drawAtom(ox, oy, r, c) {
+                ctx.beginPath(); ctx.arc(ox, oy, r, 0, Math.PI * 2);
+                ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = "rgba(0,0,0,0.1)"; ctx.stroke();
+            }
+        }
+
+        function setGas(type) {
+            state.gasType = type;
+            document.querySelectorAll('.gas-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`gas-${type}`).classList.add('active');
+        }
+
+        function toggleInfo() {
+            const isVisible = lawInfoBox.classList.contains('visible-info');
+            if (isVisible) {
+                lawInfoBox.classList.replace('visible-info', 'hidden-info');
+                btnToggleInfo.innerText = "설명 보기";
+            } else {
+                lawInfoBox.classList.replace('hidden-info', 'visible-info');
+                btnToggleInfo.innerText = "설명 닫기";
+            }
+        }
+
+        function setMode(mode) {
+            state.mode = mode;
+            document.querySelectorAll('.mode-btn').forEach(b => {
+                if (b.id === `btn-${mode}`) b.classList.add('active');
+                else b.classList.remove('active');
+            });
+
+            Object.values(tags).forEach(tag => tag.classList.add('hidden'));
+            Object.values(inputs).forEach(i => i.disabled = false);
+            document.getElementById('container-gas-type').style.display = (mode === 'avogadro' ? 'block' : 'none');
+            
+            const titleEl = document.getElementById('info-title');
+            const descEl = document.getElementById('info-desc');
+
+            if (mode === 'boyle') {
+                titleEl.innerText = "보일의 법칙";
+                descEl.innerText = "온도가 일정할 때, 기체의 압력(P)이 증가하면 부피(V)는 그에 반비례하여 감소합니다.";
+                inputs.t.disabled = inputs.n.disabled = true; tags.t.classList.remove('hidden'); tags.n.classList.remove('hidden');
+                state.t = 273; state.n = 100; state.p = 2.0; inputs.p.value = 2.0;
+            } else if (mode === 'charles') {
+                titleEl.innerText = "샤를의 법칙";
+                descEl.innerText = "압력이 일정할 때, 온도가 올라가면 입자의 운동이 활발해져 피스톤을 밀어내므로 부피(V)가 절대 온도(T)에 비례하여 증가합니다.";
+                inputs.p.disabled = inputs.n.disabled = true; tags.p.classList.remove('hidden'); tags.n.classList.remove('hidden');
+                state.p = 1.0; state.n = 100;
+            } else {
+                titleEl.innerText = "아보가드로 법칙";
+                descEl.innerText = "온도와 압력이 일정할 때, 기체의 부피는 기체의 종류에 관계없이 기체의 양(입자 수, n)에 정비례합니다.";
+                inputs.t.disabled = inputs.p.disabled = true; tags.t.classList.remove('hidden'); tags.p.classList.remove('hidden');
+                state.t = 273; state.p = 1.0; state.n = 100; inputs.n.value = 100;
+            }
+            updateCalculations();
+        }
+
+        function updateCalculations() {
+            state.targetV = (state.n * state.t) / (state.p * K_SCALE);
+            displays.p.innerText = state.p.toFixed(2);
+            displays.t.innerText = state.t + " K";
+            displays.n.innerText = (state.n / 50 === 1) ? "n" : (state.n / 50 + "n");
+            
+            // 입자 속도 즉각 업데이트
+            particles.forEach(p => p.updateSpeed());
+            
+            while (particles.length < state.n) particles.push(new Particle());
+            while (particles.length > state.n) particles.pop();
+            drawGraph();
+        }
+
+        function drawGraph() {
+            const w = graphCanvas.width, h = graphCanvas.height, pad = 50;
+            const gw = w - pad * 1.8, gh = h - pad * 1.8;
+            if (!gctx) return;
+            gctx.clearRect(0, 0, w, h);
+            
+            let maxX, curX, maxY = 5.0;
+            let xMarkers = [];
+            if (state.mode === 'boyle') { maxX = 4.0; curX = state.p; xMarkers = [0, 1, 2, 3, 4]; maxY = 5.0; }
+            else if (state.mode === 'charles') { maxX = 546; curX = state.t; xMarkers = [0, 273, 546]; maxY = 10.0; }
+            else { maxX = 200; curX = state.n; xMarkers = [0, 50, 100, 150, 200]; maxY = 10.0; }
+
+            gctx.font = "9px Pretendard"; gctx.fillStyle = "#94a3b8"; gctx.textAlign = "right";
+            let ySteps = state.mode === 'boyle' ? [0, 1, 2, 3, 4] : [0, 2, 4, 6, 8];
+            ySteps.forEach(m => {
+                let y = (h - pad) - (m / maxY) * gh;
+                gctx.setLineDash([]);
+                gctx.beginPath(); gctx.moveTo(pad, y); gctx.lineTo(pad + gw, y); gctx.strokeStyle = "#f1f5f9"; gctx.stroke();
+                let factor = (state.mode === 'boyle' ? 1 : 4);
+                let val = m/factor;
+                let symbol = state.mode === 'charles' ? "V₀" : "V";
+                let yLabel = m === 0 ? "0" : (val === 1 ? "" : val) + symbol;
+                gctx.fillText(yLabel, pad - 8, y + 3);
+            });
+
+            gctx.textAlign = "center";
+            xMarkers.forEach(m => {
+                let x = pad + (m / maxX) * gw;
+                let lbl = m;
+                if (state.mode === 'boyle') lbl = m === 1 ? "P" : (m === 0 ? "0" : m + "P");
+                else if (state.mode === 'avogadro') lbl = m === 50 ? "n" : (m === 0 ? "0" : (m/50) + "n");
+                gctx.fillText(lbl, x, h - pad + 15);
+            });
+
+            gctx.strokeStyle = "#475569"; gctx.lineWidth = 2; gctx.setLineDash([]);
+            gctx.beginPath(); gctx.moveTo(pad, 15); gctx.lineTo(pad, h - pad); gctx.lineTo(pad + gw, h - pad); gctx.stroke();
+
+            gctx.fillStyle = "#1e293b"; gctx.font = "bold 10px Pretendard";
+            gctx.fillText(state.mode === 'boyle' ? "압력 (P)" : (state.mode === 'charles' ? "온도 (T)" : "기체 양 (n)"), pad + gw/2, h - 10);
+            gctx.save(); gctx.translate(15, h/2); gctx.rotate(-Math.PI/2); gctx.fillText("부피 (V)", 0, 0); gctx.restore();
+
+            gctx.lineWidth = 2.5;
+            const lineColor = state.mode === 'boyle' ? "#4f46e5" : (state.mode === 'charles' ? "#f43f5e" : "#10b981");
+            gctx.strokeStyle = lineColor;
+
+            if (state.mode === 'charles') {
+                gctx.setLineDash([4, 4]); gctx.beginPath();
+                for(let i=0; i<=20; i++) {
+                    let tx = (100 * i / 20);
+                    let tv = (state.n * tx) / (state.p * K_SCALE);
+                    let px = pad + (tx / maxX) * gw, py = (h - pad) - (tv / maxY) * gh;
+                    if(i===0) gctx.moveTo(px, py); else gctx.lineTo(px, py);
+                }
+                gctx.stroke();
+                gctx.setLineDash([]); gctx.beginPath();
+                for(let i=0; i<=80; i++) {
+                    let tx = 100 + (maxX - 100) * (i / 80);
+                    let tv = (state.n * tx) / (state.p * K_SCALE);
+                    let px = pad + (tx / maxX) * gw, py = (h - pad) - (tv / maxY) * gh;
+                    if(i===0) gctx.moveTo(px, py); else gctx.lineTo(px, py);
+                }
+                gctx.stroke();
+            } else {
+                gctx.setLineDash([]); gctx.beginPath();
+                let startP = state.mode === 'boyle' ? 0.4 : 0;
+                for(let i=0; i<=100; i++) {
+                    let tx = startP + (maxX - startP) * (i/100);
+                    let tv = (state.mode === 'boyle') ? (state.n * state.t) / (tx * K_SCALE) : (tx * state.t) / (state.p * K_SCALE);
+                    let px = pad + (tx/maxX) * gw, py = (h-pad) - (tv/maxY) * gh;
+                    if (py >= 15 && py <= h-pad) { if (i === 0 || gctx.isNew) { gctx.moveTo(px, py); gctx.isNew = false; } else gctx.lineTo(px, py); }
+                    else gctx.isNew = true;
+                }
+                gctx.stroke();
+                gctx.isNew = false;
+            }
+            let cx = pad + (curX/maxX) * gw, cy = (h-pad) - (state.v/maxY) * gh;
+            gctx.setLineDash([]); gctx.fillStyle = "#f43f5e"; gctx.beginPath(); gctx.arc(cx, cy, 5, 0, Math.PI*2); gctx.fill();
+        }
+
+        function drawCylinder() {
+            const ratio = Math.min(state.v / VISUAL_MAX_V, 1.0), w = canvas.width - MARGIN * 2, mh = canvas.height - MARGIN * 2;
+            const ch = mh * ratio, py = canvas.height - MARGIN - ch + state.pistonOffset;
+            
+            ctx.fillStyle = "rgba(79, 70, 229, 0.04)"; ctx.fillRect(MARGIN, py, w, ch);
+            ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 4; ctx.strokeRect(MARGIN, MARGIN, w, mh);
+            
+            // 피스톤 헤드
+            ctx.fillStyle = "#64748b"; ctx.fillRect(MARGIN-5, py-8, w+10, 16);
+            ctx.strokeStyle = "#334155"; ctx.lineWidth = 2; ctx.strokeRect(MARGIN-5, py-8, w+10, 16);
+            
+            // 피스톤 로드
+            ctx.fillStyle = "#cbd5e1"; ctx.fillRect(canvas.width/2-6, MARGIN-15, 12, py-MARGIN+10);
+            ctx.strokeRect(canvas.width/2-6, MARGIN-15, 12, py-MARGIN+10);
+
+            if (state.mode !== 'charles') {
+                const count = Math.min(Math.ceil(state.p * 2), 10);
+                for(let i=0; i<count; i++) {
+                    let x = MARGIN + (w/(count+1))*(i+1);
+                    ctx.strokeStyle = "#4f46e5"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, py-40); ctx.lineTo(x, py-12);
+                    ctx.lineTo(x-4, py-18); ctx.moveTo(x, py-12); ctx.lineTo(x+4, py-18); ctx.stroke();
+                }
+            }
+            
+            // 피스톤 오프셋(들썩임) 서서히 복구
+            state.pistonOffset *= 0.85;
+        }
+
+        function animate() {
+            if (Math.abs(state.targetV - state.v) > 0.001) {
+                // 샤를의 법칙에서는 부피 반응 속도를 더 늦춤 (입자가 먼저 활발해지는 걸 보여주기 위함)
+                let easing = state.mode === 'charles' ? 0.025 : 0.06;
+                state.v += (state.targetV - state.v) * easing;
+                
+                let symbol = state.mode === 'charles' ? "V₀" : "V";
+                let factor = (state.mode === 'boyle' ? 1.0 : 4.0);
+                displays.v.innerText = (state.v / factor).toFixed(2) + symbol;
+                drawGraph();
+            }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawCylinder(); particles.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animate);
+        }
+
+        window.onresize = () => {
+            const cw = canvas.parentElement.clientWidth, ch = canvas.parentElement.clientHeight;
+            canvas.width = cw; canvas.height = ch;
+            graphCanvas.width = graphCanvas.parentElement.clientWidth; graphCanvas.height = graphCanvas.parentElement.clientHeight;
+            particles.forEach(p => p.initPosition());
+        };
+
+        inputs.p.oninput = (e) => { state.p = parseFloat(e.target.value); updateCalculations(); };
+        inputs.t.oninput = (e) => { state.t = parseInt(e.target.value); updateCalculations(); };
+        inputs.n.oninput = (e) => { state.n = parseInt(e.target.value); updateCalculations(); };
+
+        function enterLab() {
+            document.getElementById('landing-screen').classList.add('hidden-screen');
+            document.getElementById('lab-screen').classList.remove('hidden-screen');
+            // 실험실이 보인 뒤 캔버스 크기를 다시 계산
+            requestAnimationFrame(() => { window.onresize(); drawGraph(); });
+        }
+
+        function goHome() {
+            document.getElementById('lab-screen').classList.add('hidden-screen');
+            document.getElementById('landing-screen').classList.remove('hidden-screen');
+        }
+
+        // 배경 블롭 마우스 패럴랙스 (인터랙티브)
+        const blobEls = Array.from(document.querySelectorAll('.bg-blob'));
+        function moveBlobs(px, py) {
+            const dx = (px / window.innerWidth - 0.5) * 2;  // -1 ~ 1
+            const dy = (py / window.innerHeight - 0.5) * 2;
+            blobEls.forEach(b => {
+                const depth = parseFloat(b.dataset.depth) || 20;
+                b.style.transform = `translate3d(${dx * depth}px, ${dy * depth}px, 0)`;
+            });
+        }
+        window.addEventListener('mousemove', (e) => moveBlobs(e.clientX, e.clientY));
+        window.addEventListener('touchmove', (e) => {
+            if (e.touches[0]) moveBlobs(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+
+        window.onload = () => { setMode('boyle'); animate(); };
+    </script>
+</body>
+</html>
